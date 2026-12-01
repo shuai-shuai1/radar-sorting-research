@@ -1,4 +1,4 @@
-"""Run the thesis Chapter 4 single-scale versus multiscale ModernTCN pair.
+"""Run a ModernTCN variant or the paired Chapter 4 experiment.
 
 Use Python 3.11 with PyTorch 2.1.0 and CUDA 12.1. Point --data-root
 to the directory containing the original 训练数据集 and 验证数据集 folders.
@@ -206,9 +206,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--variant", choices=VARIANTS, help="Train one variant; omit to train both.")
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
+    variants = (args.variant,) if args.variant else VARIANTS
     project = Path(__file__).resolve().parent
     data_root = (args.data_root or project).resolve()
     output = args.output.resolve()
@@ -247,6 +249,7 @@ def main():
     valid = source_split(frames, VALID_WINDOWS, SEED + 1, data, utils)
     del frames
     protocol = {
+        "variants": list(variants),
         "seed": SEED, "window_length": WINDOW_LENGTH, "batch_size": BATCH_SIZE,
         "epochs": EPOCHS, "optimizer": "AdamW", "learning_rate": LEARNING_RATE,
         "weight_decay": WEIGHT_DECAY, "scheduler": "MultiStepLR",
@@ -269,7 +272,7 @@ def main():
     write_json(protocol_path, protocol)
 
     histories = {}
-    for variant in VARIANTS:
+    for variant in variants:
         utils.seed_everything(SEED)
         model = ModernTCNnew(**model_config(variant))
         histories[variant] = run_training(
@@ -278,18 +281,19 @@ def main():
         )
         del model
         torch.cuda.empty_cache()
-    train_traces = [
-        [record["train"]["batch_input_trace_fingerprint"] for record in histories[variant]]
-        for variant in VARIANTS
-    ]
-    if train_traces[0] != train_traces[1]:
-        raise RuntimeError("The two runs used different shuffled and masked training inputs.")
+    if len(variants) == 2:
+        train_traces = [
+            [record["train"]["batch_input_trace_fingerprint"] for record in histories[variant]]
+            for variant in variants
+        ]
+        if train_traces[0] != train_traces[1]:
+            raise RuntimeError("The two runs used different shuffled and masked training inputs.")
     del train
 
-    print("Both checkpoints are selected. Evaluating the frozen models.", flush=True)
+    print("Best checkpoint selection complete. Running final evaluation.", flush=True)
     splits = {"source_validation": valid, **target_splits(test_files, data, utils)}
     results = {}
-    for variant in VARIANTS:
+    for variant in variants:
         folder = output / variant
         checkpoint = torch.load(folder / "best.pth", map_location="cpu", weights_only=True)
         model = ModernTCNnew(**model_config(variant)).to(device)
@@ -315,6 +319,10 @@ def main():
         write_json(folder / "final_report.json", report)
         results[variant] = report
         del model
+    if len(variants) == 1:
+        print(f"Report saved to {output / variants[0] / 'final_report.json'}", flush=True)
+        return
+
     deltas = {
         name: {
             metric: 100 * (
