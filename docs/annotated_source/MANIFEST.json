@@ -1,0 +1,638 @@
+{
+  "purpose": "学习用全量中文注释源码镜像",
+  "project_root": "D:\\fenxuan\\fenxuan\\2nd-EBDSC-main",
+  "source_areas": [
+    "baseline",
+    "twostage",
+    "chapter3"
+  ],
+  "upstream_baseline": {
+    "repository": "https://github.com/shuai-shuai1/2nd-EBDSC",
+    "branch": "main",
+    "commit": "49d38efea5201dcbd0950f86835f92a4935d9ad1"
+  },
+  "totals": {
+    "py": 60,
+    "sh": 6,
+    "ipynb": 2,
+    "symbols": 608,
+    "phases": 227
+  },
+  "all_source_lines_preserved_in_order": true,
+  "records": [
+    {
+      "source": "baseline/ModernTCN.py",
+      "annotated": "baseline/ModernTCN.py",
+      "source_sha256": "d09377990a6ab9ea79355f182e67c443d5d2fe36b767839eaf208317a05d3dcd",
+      "annotated_sha256": "88cd1acff7e84c8e3f30aca59e30160582ed5777a7d1e5ff08d63d14fb6998b1",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 30,
+      "phase_notes": 2
+    },
+    {
+      "source": "baseline/layers/Conv_Blocks.py",
+      "annotated": "baseline/layers/Conv_Blocks.py",
+      "source_sha256": "1fdb79db56ff18b992e956c757e9470b8460c5806701554bd4a65114c32c2cc2",
+      "annotated_sha256": "cba2be8922a8bf6239bbf15974b38e969b4e8006ea770cdbacfad8ead769d047",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 8,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/layers/Embed.py",
+      "annotated": "baseline/layers/Embed.py",
+      "source_sha256": "23704585fb718dee3fb3d75fb5dde944f12310fad6414f7e0815ab459d16692f",
+      "annotated_sha256": "849243310d6660b4fefa9676e605d3ffa4164d68f5a4529cd80bc2d96d5c7810",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 21,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/layers/RevIN.py",
+      "annotated": "baseline/layers/RevIN.py",
+      "source_sha256": "486c3d24e2d776c066e21b6f57b3bd556f501c210c58941de4d00a0ca3484c6b",
+      "annotated_sha256": "341cb03e274f2f0c1c2515f5588a4654d694f4a359bcf51727079427f7e9f011",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 7,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/layers/SelfAttention_Family.py",
+      "annotated": "baseline/layers/SelfAttention_Family.py",
+      "source_sha256": "155f104d30a8576639a185efdb3b27a294d55147dfa17feaeaddbb965394c550",
+      "annotated_sha256": "0413de59506bae8e1eca39de3ddf51820ecd9e1b9100cab4aa17e2464d958b4d",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 24,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/layers/Transformer_EncDec.py",
+      "annotated": "baseline/layers/Transformer_EncDec.py",
+      "source_sha256": "eed892a31468b1142777420f4b7ecb8cdbae020d835bbdd59a045c99bbe986df",
+      "annotated_sha256": "5a3a3138bb167dbb85fefbc7040eae75344360c2d8800d45431d1e1964613b6e",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 15,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/layers/__init__.py",
+      "annotated": "baseline/layers/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "annotated_sha256": "d6356a40deba300331b2290fffeb3c180bbab501cde0d5496dbb5563a60ec044",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/mix_data_pos_all.py",
+      "annotated": "baseline/mix_data_pos_all.py",
+      "source_sha256": "8b4781dc4b6e66314a1d22d0975b2ce3d67d2effb24f1905c8e462053ca06651",
+      "annotated_sha256": "ef8072eb2630212ee795252eeea20e69d508cea7d873679ef42c27b9d881a1f9",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 13,
+      "phase_notes": 4
+    },
+    {
+      "source": "baseline/mix_data_pos_all_PRI.py",
+      "annotated": "baseline/mix_data_pos_all_PRI.py",
+      "source_sha256": "0b3a88031bc09efcd37577283acb9d752ba44b2b91a490ee57f5f44b5e892e40",
+      "annotated_sha256": "2405e6dbf8bf7b99ee0b157a2716a79078e095414876fb5390a5a0e8869be8e1",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 13,
+      "phase_notes": 4
+    },
+    {
+      "source": "baseline/mix_data_pos_all_air.py",
+      "annotated": "baseline/mix_data_pos_all_air.py",
+      "source_sha256": "a33fcba7967d81624431b26e4153d70dc35544039bcd4fee408214735228bc3b",
+      "annotated_sha256": "b904efb361bf3b452adc3a30b99b13835c77d33af9de8473619c12ed0da4790b",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 12,
+      "phase_notes": 4
+    },
+    {
+      "source": "baseline/mix_data_pos_all_manual.py",
+      "annotated": "baseline/mix_data_pos_all_manual.py",
+      "source_sha256": "ec5aa7ec1965656783a600728db559846fe9ef00c3e8b3700651dfeb8d8dd3d9",
+      "annotated_sha256": "a06ecf41ddb84e09afabd44a94a1d392f98ef9ae67602d9669b20e8ae8b19b1e",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 13,
+      "phase_notes": 4
+    },
+    {
+      "source": "baseline/model_test.py",
+      "annotated": "baseline/model_test.py",
+      "source_sha256": "2a38b6b04b31041683000b4f96c73297b52ac9b3303930c1c1e8a1a97f51f00a",
+      "annotated_sha256": "5916ed529b5ca22393b79b65a4520c563a6a84240fef4659064fd4a019c83306",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 1
+    },
+    {
+      "source": "baseline/models/TimesNet.py",
+      "annotated": "baseline/models/TimesNet.py",
+      "source_sha256": "0f633fbee60540f0c46a7433011f445f218300e084fb47aedcf3ac3ca131ab15",
+      "annotated_sha256": "6ecf6daf83fb141a91e28b7ee48b980bc1df55eaa31424f60f562a96b8f5feb1",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 14,
+      "phase_notes": 1
+    },
+    {
+      "source": "baseline/models/Transformer.py",
+      "annotated": "baseline/models/Transformer.py",
+      "source_sha256": "53e9a88a6efff40aff337e53495b8d69957eb9383b73bb5dcbc6d2e424a892f5",
+      "annotated_sha256": "2482cc2fd3d4d84c2f9abbd937eaa2dd50705a1913a9ce9d92d84492946281c1",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 10,
+      "phase_notes": 1
+    },
+    {
+      "source": "baseline/models/__init__.py",
+      "annotated": "baseline/models/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "annotated_sha256": "c151cf1fbb4ce3cab1754b6be429a0541251424565ce8cdc184608cd8c50e716",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/models/iTransformer.py",
+      "annotated": "baseline/models/iTransformer.py",
+      "source_sha256": "286c6a557375a1d461128ebf017e61d48da5fdff62bb196a955ce0eeb4788890",
+      "annotated_sha256": "86772702a4c25c09f6a75974075e4069b451963c28360c9906372ae67f3697f9",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 10,
+      "phase_notes": 1
+    },
+    {
+      "source": "baseline/my_datastes.py",
+      "annotated": "baseline/my_datastes.py",
+      "source_sha256": "dcfc780c84bc01af0c0ac3f21868bce8e3eadf42fdb6499fcc920e0f30bb4ce1",
+      "annotated_sha256": "29c85f01f1c71f8d14bf145c8f628a46ea3a2fe94d0deafd82169a5177fd1e04",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 6,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/my_datastes_old.py",
+      "annotated": "baseline/my_datastes_old.py",
+      "source_sha256": "b5303aae926519c816dce50279319fa0698878849d913bcf5c08d82792d74b37",
+      "annotated_sha256": "f5b40e4df706e7a08be54bcfb88e9cdb3a58bd9cfec6ad00ab77b0cee345c810",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 7,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/my_tools.py",
+      "annotated": "baseline/my_tools.py",
+      "source_sha256": "199e3edc42a838ea5e9d18dd3455703f4605f4692190912ea026d2d33bacbc39",
+      "annotated_sha256": "00571e5719be64dc903ce58182d1e8b6955230a672cd6a66b662c695be4b8cc5",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 10,
+      "phase_notes": 8
+    },
+    {
+      "source": "baseline/myeval.ipynb",
+      "annotated": "baseline/myeval.ipynb",
+      "source_sha256": "afb91c166558616efd28dc0d2fc0e17563ca7a468fdfff758945adf394813dc0",
+      "annotated_sha256": "afb91c166558616efd28dc0d2fc0e17563ca7a468fdfff758945adf394813dc0",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 8,
+      "markdown_cells": 1
+    },
+    {
+      "source": "baseline/mynoise_test.ipynb",
+      "annotated": "baseline/mynoise_test.ipynb",
+      "source_sha256": "84db14427fb66f610053a105c31c19aecb1f3598b27a85df118d6b22ec366f59",
+      "annotated_sha256": "84db14427fb66f610053a105c31c19aecb1f3598b27a85df118d6b22ec366f59",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 9,
+      "markdown_cells": 1
+    },
+    {
+      "source": "baseline/tcn_pos_all.py",
+      "annotated": "baseline/tcn_pos_all.py",
+      "source_sha256": "c151d453e0db4c478fdc50bce68bce2a7a291614c10be0c1b4a53d450d2d2cb7",
+      "annotated_sha256": "389294eeee7e42f0eccc2308ee0f7769cbd82fb15784c260fc7c21a9b2705179",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 11,
+      "phase_notes": 24
+    },
+    {
+      "source": "baseline/utils/ADFtest.py",
+      "annotated": "baseline/utils/ADFtest.py",
+      "source_sha256": "d8c0aa292211c5b4613964d7ad1e12e34806ed3404e55d2095b42c1d8428af4b",
+      "annotated_sha256": "f98764ea44f1191e99c98efa928e66e37dac719a7b5801e1fa527579318376eb",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 3
+    },
+    {
+      "source": "baseline/utils/__init__.py",
+      "annotated": "baseline/utils/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "annotated_sha256": "061cd8d96d1ce093a86ba96cb55524acfb377947da92d4816d11cb0c9a3e9f32",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/augmentation.py",
+      "annotated": "baseline/utils/augmentation.py",
+      "source_sha256": "4866c742a913f37b67edf065f405b4b210af16814d737d245cef0f7d7715cd8c",
+      "annotated_sha256": "6635e11b0a21321eff1d38d4cec7146f4d310b74f9aa223ed132f4d2c94f6358",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 17,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/dtw.py",
+      "annotated": "baseline/utils/dtw.py",
+      "source_sha256": "1d68b4adea727bbccd89367622963c44471cf6e02f21bc8f5c72805e1a4b4e49",
+      "annotated_sha256": "868df3110a44452dbf58ef82e9d4b6276f6f1385067bb165f8844b0a8824000a",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 6,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/dtw_metric.py",
+      "annotated": "baseline/utils/dtw_metric.py",
+      "source_sha256": "45ef00b9edf1a4bacfc5bf187d26442666d85390a4ac54a82e7c700b2ef7bc9b",
+      "annotated_sha256": "93cdc6a8759b74f247dd9745668bcce0072c4cf42a417ef307e2dd389d91a6b5",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/losses.py",
+      "annotated": "baseline/utils/losses.py",
+      "source_sha256": "0f401a20774cabea4e2ddf5e2f0acf66a606e9d783733e19cbf3dc52da5313a3",
+      "annotated_sha256": "1e8eccc989f60e9b695d3bd177dab13387b2b8436a9fd2f1e419fd80dc786a79",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 10,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/m4_summary.py",
+      "annotated": "baseline/utils/m4_summary.py",
+      "source_sha256": "4ac27f12c37c431ea38b68ac318aab6ec5b96910aaff6a88325740410430252e",
+      "annotated_sha256": "e4148271ee390a11536480ebfc6923e3144db4b246dd1685d19383bae97ace7c",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 10,
+      "phase_notes": 2
+    },
+    {
+      "source": "baseline/utils/masking.py",
+      "annotated": "baseline/utils/masking.py",
+      "source_sha256": "c22de70ad076f4eeecc857aba984741da05da54375333399ff2742b041544986",
+      "annotated_sha256": "3fc3a50e6f557955a68c8b0d24fb41e411c22c58376b695d4059e29b5f7d8b61",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 6,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/metrics.py",
+      "annotated": "baseline/utils/metrics.py",
+      "source_sha256": "9f53d0f3f45ec8c206f2d50af8deddbe381548624f82dc927e278dc57c07577d",
+      "annotated_sha256": "e06b187156dfaf2676b2c3e7a68830cbdffeba13c1dc3be6b4f3ebf7cc5dfc36",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 8,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/print_args.py",
+      "annotated": "baseline/utils/print_args.py",
+      "source_sha256": "91e2d10e55bdfa47c5ddfc4efa7335dc9f3077d9acb6f600cf9a38b8d18c8dc0",
+      "annotated_sha256": "4f129252098e13430ea180416bfec107def48386e2114f1be5c7f0abafa44fed",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 1,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/timefeatures.py",
+      "annotated": "baseline/utils/timefeatures.py",
+      "source_sha256": "ec08852581cedb577b42df903c9bc962041c7258bd38a007c71bad94cde1e4a2",
+      "annotated_sha256": "fb20b0bbe59f1adf402e7531f3197a78c3ba8cb0bdb874d67d79f233f7ccb5f8",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 22,
+      "phase_notes": 0
+    },
+    {
+      "source": "baseline/utils/tools.py",
+      "annotated": "baseline/utils/tools.py",
+      "source_sha256": "cf8724dfbe4d86944ac4182f46393f0893b7de71d56b7e00613b94d317739ca7",
+      "annotated_sha256": "6b3c749439e419ce8a8b53a24cd4764fd79c66cfca74d1ced17a951c3b74a298",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 13,
+      "phase_notes": 2
+    },
+    {
+      "source": "chapter3/__init__.py",
+      "annotated": "chapter3/__init__.py",
+      "source_sha256": "d3a82f7408419315be8d16404c6e79f71fbbfe50d6b892564c06ff8e7f2515ed",
+      "annotated_sha256": "5fea7408411d004a67bfc5549412039be1d36f471367b864df8ee309283dc227",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "chapter3/build_release_lock.py",
+      "annotated": "chapter3/build_release_lock.py",
+      "source_sha256": "a8fdfa0a8f7d33316c1d4b864825693b835ecf76aa22a9e76015a01c3e33323b",
+      "annotated_sha256": "66f8dd645f6eed0764a3661497fd7824edc8d2667eefee5ae00ce9a968561c3c",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 2,
+      "phase_notes": 4
+    },
+    {
+      "source": "chapter3/collect_results.py",
+      "annotated": "chapter3/collect_results.py",
+      "source_sha256": "d4c92b4eddb883d7e99d17a2528b7228edf7c3144428ad42d3b4cd97a413b828",
+      "annotated_sha256": "c10c425adb3456a64745a5d074933a70294f1225e0e581131dbe3986ccb4fed3",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 2,
+      "phase_notes": 4
+    },
+    {
+      "source": "chapter3/data.py",
+      "annotated": "chapter3/data.py",
+      "source_sha256": "ababedfbbef7334db7c0b1ca374aa50e03b1ba685df4d891c5627ff1cf8d37a0",
+      "annotated_sha256": "925c24c2e00e084f0ceac7e2cb913f1af47623ea269ec28d04c9eb5662259a7f",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 20,
+      "phase_notes": 3
+    },
+    {
+      "source": "chapter3/engine.py",
+      "annotated": "chapter3/engine.py",
+      "source_sha256": "c112fef1815101d227e91d572a85f5676aa4ba51e271ddedea2dddc45a786d6e",
+      "annotated_sha256": "7c5e289895a02c9a30fe5d749633bfdc54e181ae1544f70bd60dea4b2f86cb7b",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 11,
+      "phase_notes": 10
+    },
+    {
+      "source": "chapter3/evaluate.py",
+      "annotated": "chapter3/evaluate.py",
+      "source_sha256": "ef2b7ee144c1762e28c25b176eb6ea734117297f821f9b13fabaa2a2d03014bf",
+      "annotated_sha256": "0bf4cdaa6a5d0fc91535d0068dd74e511552bf007c0bca6ec1e56b787029b4c5",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 8
+    },
+    {
+      "source": "chapter3/model.py",
+      "annotated": "chapter3/model.py",
+      "source_sha256": "b9779e00388ec36383d333b801df30b365b0b9e9a6f26d013cae9dd2360366f5",
+      "annotated_sha256": "ca7029b2e307fc976cc51cd1a3aa4982b3e46d0759a3f87ef2ba96954f83641d",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 28,
+      "phase_notes": 0
+    },
+    {
+      "source": "chapter3/preflight.py",
+      "annotated": "chapter3/preflight.py",
+      "source_sha256": "cfd54eb86392f12a378fe8ab7c3ef5f6785b16fe1076be87d0f86ba5c77b1f18",
+      "annotated_sha256": "0dec31f58ba6248d4b65853c1b8b731cb3947da6c6eeb370c395d89f5f2b1952",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 4,
+      "phase_notes": 5
+    },
+    {
+      "source": "chapter3/run_pair.py",
+      "annotated": "chapter3/run_pair.py",
+      "source_sha256": "c3cde8eb5d9588da01c3edc33731f5d34c0829b593f414fd3b6b9d4e5fdf6ecf",
+      "annotated_sha256": "6056a48a4b41e403ff590aad8c6fea09c707c37f435708c244fe22325059eaf0",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 5,
+      "phase_notes": 4
+    },
+    {
+      "source": "chapter3/run_server.sh",
+      "annotated": "chapter3/run_server.sh",
+      "source_sha256": "04f817ae883588fb838621c7bb41cdbb359f6d031baaf604ed79debbf5e2a30b",
+      "annotated_sha256": "0f9b59d330e15621e67c5a26ed86ec84766895fc9331045adc85a937b789ceb7",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 1
+    },
+    {
+      "source": "chapter3/tests/__init__.py",
+      "annotated": "chapter3/tests/__init__.py",
+      "source_sha256": "6206d7297e1b8dd4e349ad9bf1ce96cbb5dba09efcf26b7eea5fd979288e56a5",
+      "annotated_sha256": "323b1c7b6d2235b1d51e21977d6ed6af613ae741fcf0d931494f9a12ce604f80",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "chapter3/tests/test_isolation.py",
+      "annotated": "chapter3/tests/test_isolation.py",
+      "source_sha256": "65ff96fbb2118e6c10a5ea1901bd8b89b87bb1e54295ef68534b630646a22f0d",
+      "annotated_sha256": "c9bae7af20f08dedc9ce0150c9e97bb7a08f57df1da342cb015eb81209e3c5a3",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 6,
+      "phase_notes": 0
+    },
+    {
+      "source": "chapter3/tests/test_model_contract.py",
+      "annotated": "chapter3/tests/test_model_contract.py",
+      "source_sha256": "2723acf18790b0cb9df6ff2cef434e590af98738889fd16ca66c8d7895d0be68",
+      "annotated_sha256": "b45ebe672908482a5e59dee4bf3e507d86870081a4b0309dc24f3d74f0375ac2",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 13,
+      "phase_notes": 9
+    },
+    {
+      "source": "chapter3/tests/test_reporting.py",
+      "annotated": "chapter3/tests/test_reporting.py",
+      "source_sha256": "3fe547224893e42db7e7feb02998c170b13823f07ae5947aa888029ea552f18a",
+      "annotated_sha256": "a29cc46d5481b67a81a1d9b6755c9edb54219ea61aa79b410d37f85137a26605",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 0
+    },
+    {
+      "source": "chapter3/tests/test_resume.py",
+      "annotated": "chapter3/tests/test_resume.py",
+      "source_sha256": "4a4f949803454b77cb499e2d5dbc4f77de788fcc0c5d7f0dd6372f64574144ad",
+      "annotated_sha256": "05dcaabf9bbdfbaffd551bc9cf6fba93a53e2bf2711e786774e0fc8605221959",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 5,
+      "phase_notes": 7
+    },
+    {
+      "source": "chapter3/tests/test_training_smoke.py",
+      "annotated": "chapter3/tests/test_training_smoke.py",
+      "source_sha256": "afa30aa371bf0d3bd6e8578c921ae7fc9e122f5473089ae21160c06300a8c461",
+      "annotated_sha256": "0f9c53bf34ee601be4b2c1172c546f9cbbfe53512c1918bd50fe95cc3b7a9c4e",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 9,
+      "phase_notes": 8
+    },
+    {
+      "source": "chapter3/train.py",
+      "annotated": "chapter3/train.py",
+      "source_sha256": "329d05a5c9265e5112bf12c8f96de990ebeec3fa21a38c97853ed9d6c7dc680b",
+      "annotated_sha256": "3a0535ce20109cab0d430f887f98b2c3032fe5fb26b47d6934807f25ea865dc1",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 11,
+      "phase_notes": 22
+    },
+    {
+      "source": "chapter3/utils.py",
+      "annotated": "chapter3/utils.py",
+      "source_sha256": "33cc8cee427cd3b81771b13e5aede8f69145e83c06ef81290f145987a38285c2",
+      "annotated_sha256": "a57423cb5619aa48cd8a80463c8d5367ddefb553036f297478e3b0aa973567a3",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 20,
+      "phase_notes": 1
+    },
+    {
+      "source": "twostage/ModernTCN_stage_ms.py",
+      "annotated": "twostage/ModernTCN_stage_ms.py",
+      "source_sha256": "d39e3e465e1e7784af4880bbc12ad8224d839fa615047bfea229b1bc235f68ed",
+      "annotated_sha256": "1bf7e45e887e2819c69b516394734e3ca16f477d97a5955cd10baf18c30dc102",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 12,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/__init__.py",
+      "annotated": "twostage/__init__.py",
+      "source_sha256": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+      "annotated_sha256": "909c4ed76f1e4348162056beccd339627a1290b31dfc08879794ffe021103205",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/build_priors.py",
+      "annotated": "twostage/build_priors.py",
+      "source_sha256": "b968aeb79f1ed68874908a635cfd67706730025bfb956bedb6a118626dd92541",
+      "annotated_sha256": "5c3ce3d30d50c82d0469f3d118031594df95a081cd894fdbfad81d5090c1e016",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 48,
+      "phase_notes": 3
+    },
+    {
+      "source": "twostage/config.py",
+      "annotated": "twostage/config.py",
+      "source_sha256": "ec4392efadff4a34c77f61c2b7726c25b270e2f8547abdea4571a5351c3eee61",
+      "annotated_sha256": "7be68f8b90f78e53ff8cf33c57b31358f6016854a95f2b7d71e5665e5093c09a",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 2,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/dataset.py",
+      "annotated": "twostage/dataset.py",
+      "source_sha256": "74f3870757429e21d3186c18696d90878fc362d5f8631d9544dad8f54d202b87",
+      "annotated_sha256": "adf3ca96a27ffebd1de9188c1d24e992ca54b1cb01406d2e92825d198e2e7f7f",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 11,
+      "phase_notes": 7
+    },
+    {
+      "source": "twostage/eval.py",
+      "annotated": "twostage/eval.py",
+      "source_sha256": "ac6cb1f3891844fc7a4d2e769d2a1f5b07321a6517940bd1d8910df5e0214a90",
+      "annotated_sha256": "1187a77f6154ca4b2fcbf724d8483a28a2ac9f7c00757e833ffe739440f9b4c5",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 8
+    },
+    {
+      "source": "twostage/model.py",
+      "annotated": "twostage/model.py",
+      "source_sha256": "f104a1736605650e75cb05939b57096dffa27bd0934864ff332feaf4d4b53259",
+      "annotated_sha256": "1d927c7520aea3bc58b2e40653a5333b6b4304f9036e736a613eb2755c6b99f6",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 9,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/postrun_auto_analysis.py",
+      "annotated": "twostage/postrun_auto_analysis.py",
+      "source_sha256": "9cbb2e0d147229b5e512f944358ef2a550e1be7d9e09215a84594c00514323b6",
+      "annotated_sha256": "a07b646080025793440a2fb7c95b51a74989da7cbc1a6ad428af80d9e544da1d",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 20,
+      "phase_notes": 13
+    },
+    {
+      "source": "twostage/run.sh",
+      "annotated": "twostage/run.sh",
+      "source_sha256": "b670d498587314032a85e0f922d4a93d06bfef90eb1eba0c54e9fd84cbcdeced",
+      "annotated_sha256": "c2b9ab79802490818fac03b3a04b97229112c661420d3ca67ee9daa4a7d709fc",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 3,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/run_current_best_mainline.sh",
+      "annotated": "twostage/run_current_best_mainline.sh",
+      "source_sha256": "fe633aff75003dac293a4cb3f2d4c86e91fb94a85cc8f6603f9bdb1b1caf33c6",
+      "annotated_sha256": "ef95c33f25bfd084499166d961e34216ab0b4f18aa60af1854675a5a747733cc",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/run_e1_pair_sampler_guarded.sh",
+      "annotated": "twostage/run_e1_pair_sampler_guarded.sh",
+      "source_sha256": "c037930f3894bdad22125e4eda20967aae01dd946410b07ec92312503e835870",
+      "annotated_sha256": "b0add0161ca1b94635d44627d34bbb3a4da3af112d3c81adcb43df46e0ad8abc",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 0
+    },
+    {
+      "source": "twostage/run_postrun_auto.sh",
+      "annotated": "twostage/run_postrun_auto.sh",
+      "source_sha256": "851a3cc0a312f0192b980dbb8c7116e061540b6f6c1274c5065d263dfed54af3",
+      "annotated_sha256": "e44d5c2144d2c1c4d5311792e5d6fe08debb384829ace69105a4cf6aea37e67f",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 1
+    },
+    {
+      "source": "twostage/run_stage13_plan.sh",
+      "annotated": "twostage/run_stage13_plan.sh",
+      "source_sha256": "ea8aab486dbfc35b360be578c9beabfee9179b09ef3d4e9e840c90e4c70c2382",
+      "annotated_sha256": "dbe5e70ee3bbfc53776ba2ba0ccffa9348244b1cef35cd6b581d67072086176f",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 0,
+      "phase_notes": 1
+    },
+    {
+      "source": "twostage/tests/smoke_stage_ms.py",
+      "annotated": "twostage/tests/smoke_stage_ms.py",
+      "source_sha256": "355bb905468f2cb50ee6da15f2f3322a039bfcd739b4fa9d3b0ee0464c208146",
+      "annotated_sha256": "7ab4dd234f89d4ab272529c7f58d8bb90d2e24fce8b91e9cfc69ab231e348897",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 1,
+      "phase_notes": 4
+    },
+    {
+      "source": "twostage/train.py",
+      "annotated": "twostage/train.py",
+      "source_sha256": "8a45dc8d75b728f5bba5ce8867b0bc98b2cea12a46a5c16c876e0f6add4e1c3c",
+      "annotated_sha256": "65f059dbe09de8d66b3ed7319e3a1838b234a3d3f57091344face0ceb84225dd",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 25,
+      "phase_notes": 24
+    },
+    {
+      "source": "twostage/utils.py",
+      "annotated": "twostage/utils.py",
+      "source_sha256": "9b379b5e79e4c35d75a780d22e7327a72807921e1b1192ea63d01b7df20cf07d",
+      "annotated_sha256": "1118a7a6422da1549250bc546a914a833053795bad7bc41ff2e73b0c1e2c9aae",
+      "source_lines_preserved_in_order": true,
+      "symbols_annotated": 9,
+      "phase_notes": 2
+    }
+  ]
+}

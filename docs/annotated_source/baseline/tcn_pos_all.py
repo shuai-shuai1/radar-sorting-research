@@ -1,0 +1,733 @@
+# ============================================================================
+# 注释副本：baseline/tcn_pos_all.py
+# 模块定位：历史基线的训练与评估总入口
+# 状态标记：主入口
+# 核心职责：原始竞赛训练脚本；解析实验开关，构造动态窗口、WVEmb、模型、优化器，训练并在多个 split 评估、保存曲线与检查点
+# 技术路径：原始 TXT 脉冲数据 -> 动态窗口/WVEmb -> ModernTCN -> 逐脉冲分类与多场景评估
+# 输入/输出：读取数据集目录、命令行和环境开关；写入权重、曲线、混淆矩阵与评估统计。
+# 来源说明：上游 baseline 演化代码；原文件位于项目根目录同名路径。
+# 阅读约定：下方代码保持原顺序与原语句，仅插入中文解释；本副本不作为正式运行入口。
+# ============================================================================
+
+# %%
+# Modern TCN 推荐参数
+import numpy as np
+from tqdm import tqdm
+from typing import List
+import torch
+from torch import nn, Tensor
+import torch.utils.data as Data
+import os
+import hashlib
+import subprocess
+from pathlib import Path
+
+# %matplotlib widget
+from typing import List
+import datetime
+now = datetime.datetime.now().strftime('%m%d_%H-%M')
+
+
+# plt.rcParams['font.sans-serif'] = ['WenQuanYi Micro Hei']  # 中文字体设置
+# plt.rcParams['axes.unicode_minus'] = False  # 负号显示设置
+
+"""
+Hard ~.8
+TCN_amp_128D24L2R_POS_woRFnoise_mloss_0.333_cp-221.pth -> TCN_linear_mask_128D24L2R_POS_ALL_mloss_0.325_cp-209.pth
+Pre: 29.752, Rec: 27.866, Acc: 68.288 -> Pre: 34.004, Rec: 26.359, Acc: 70.955
+Pre: 62.469, Rec: 58.693, Acc: 81.622 -> Pre: 57.910, Rec: 54.157, Acc: 82.411
+Pre: 89.584, Rec: 89.008, Acc: 88.563 -> Pre: 88.007, Rec: 87.897, Acc: 88.242
+提交测试：0.6912 -> 0.7119
+
+Easy: (.2/.2/.1/.2)
+TCN_amp_128D24L2R_POS_woRFnoise_mloss_0.333_cp-221.pth -> TCN_128D24L2R_PosAll_Easy_mloss_0.286_cp-297.pth
+Pre: 29.752, Rec: 27.866, Acc: 68.288 -> Pre: 48.079, Rec: 34.512, Acc: 67.521
+Pre: 62.469, Rec: 58.693, Acc: 81.622 -> Pre: 62.987, Rec: 58.754, Acc: 81.976
+Pre: 89.584, Rec: 89.008, Acc: 88.563 -> Pre: 89.700, Rec: 89.632, Acc: 90.007
+
+目前最优 baseline：先 StepLR，再 CosineAnnealingLR
+"""
+
+# %% [markdown]
+# 命令行参数示例：`python tcn_pos_all.py --cuda 4 --batch_size 50 --num_layers 24 --ratio 2`
+import argparse
+# 【关键步骤】配置入口：解析命令行参数，参数值将进入实验身份与产物记录。
+parser = argparse.ArgumentParser(description='Code for 2nd EBDSC -- Wide-Value-Embs TCN -- by framist',
+                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+default_num_workers = 0 if os.name == 'nt' else 4
+parser.add_argument('--cuda', type=int, default=0, help='所使用的 cuda 设备，暂不支持多设备并行')
+parser.add_argument('--num_layers', type=int, default=24, help='layers of modernTCN')
+parser.add_argument('--batch_size', type=int, default=50, help='batch size')
+parser.add_argument('--num_workers', type=int, default=default_num_workers, help='DataLoader num_workers')
+parser.add_argument('--ratio', type=int, default=2, help='ffn ratio')
+parser.add_argument('--ls', type=int, default=51, help='large kernel sizes')
+parser.add_argument('--ss', type=int, default=5, help='small kernel size')
+parser.add_argument('--dp', type=float, default=0.5, help='drop out')
+parser.add_argument('--hard', type=int, default=80, help='hard ratio (%) for mask')
+parser.add_argument('--rg', type=int, default=1, help='re-gen data epoch')
+parser.add_argument('--max_epoch', type=int, default=400, help='max train epoch')
+parser.add_argument('--data_root', type=str, default='./data', help='数据根目录，需包含 train/ 与 test/')
+parser.add_argument('--mix_test', action='store_true', default=False, help='是否混入测试集训练')
+
+# 对照、消融实验的一些参数
+parser.add_argument('--learnable_emb', action='store_true', default=False, help='是否使用可学习的 emb（原 modernTCN）而非 WVE')
+parser.add_argument('--model', type=str, default='modernTCN', help='backbone 模型选择')
+parser.add_argument('--manual', action='store_true', default=False, help='是否手动构建交织，需要 learnable_emb')
+parser.add_argument('--pri', action='store_true', default=False, help='是否使用 PRI 而非 TOA')
+parser.add_argument('--fmask', type=str, default='r', help='mask 方式 r: randMask, m: meanMask, c: constMask')
+
+# 【关键步骤】配置入口：解析命令行参数，参数值将进入实验身份与产物记录。
+parser_args = parser.parse_args()
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：resolve_data_root】解析、校验并规范化输入。
+# 参数：data_root。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def resolve_data_root(data_root: str) -> Path:
+    root = Path(data_root).expanduser()
+    if not root.is_absolute():
+        root = (Path(__file__).resolve().parent / root).resolve()
+    else:
+        root = root.resolve()
+    return root
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：get_script_fingerprint】读取或构造调用方需要的数据对象。
+# 参数：file_path。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def get_script_fingerprint(file_path: Path) -> str:
+    file_bytes = file_path.read_bytes()
+    file_sha = hashlib.sha256(file_bytes).hexdigest()[:12]
+    try:
+        git_sha = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=file_path.parent,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except Exception:
+        git_sha = "nogit"
+    return f"file:{file_sha}|git:{git_sha}"
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：get_current_lr】读取或构造调用方需要的数据对象。
+# 参数：optimizer。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def get_current_lr(optimizer: torch.optim.Optimizer) -> float:
+    return float(optimizer.param_groups[0]["lr"])
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：ensure_finite_tensor】函数 ensure_finite_tensor：封装当前模块中的一个独立职责，具体计算见下方原始实现。
+# 参数：x, name, epoch, batch_idx, lr。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def ensure_finite_tensor(x: torch.Tensor, name: str, epoch: int, batch_idx: int, lr: float):
+    if not torch.isfinite(x).all():
+        raise RuntimeError(
+            f"[NonFinite] {name} has non-finite values at epoch={epoch}, batch={batch_idx}, lr={lr:.6g}"
+        )
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：ensure_finite_grads】函数 ensure_finite_grads：封装当前模块中的一个独立职责，具体计算见下方原始实现。
+# 参数：model, epoch, batch_idx, lr。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def ensure_finite_grads(model: nn.Module, epoch: int, batch_idx: int, lr: float):
+    for pname, param in model.named_parameters():
+        if param.grad is None:
+            continue
+        if not torch.isfinite(param.grad).all():
+            raise RuntimeError(
+                f"[NonFinite] grad({pname}) has non-finite values at epoch={epoch}, batch={batch_idx}, lr={lr:.6g}"
+            )
+
+
+use_cuda = True
+device = torch.device(f"cuda:{parser_args.cuda}" if (
+    use_cuda and torch.cuda.is_available()) else "cpu")
+# device = torch.device("cpu")
+print("CUDA Available: ", torch.cuda.is_available(), 'use:', device)
+DATA_ROOT = resolve_data_root(parser_args.data_root)
+NUM_WORKERS = parser_args.num_workers
+if os.name == 'nt' and NUM_WORKERS > 0:
+    print(f'[Warning] Windows 下 num_workers={NUM_WORKERS} 可能触发多进程递归启动，建议设置为 0。')
+print("DATA_ROOT:", DATA_ROOT)
+print("NUM_WORKERS:", NUM_WORKERS)
+
+
+TAG_LEN = 12
+BATCH_SIZE = parser_args.batch_size
+if BATCH_SIZE < 1:
+    raise ValueError(f'--batch_size must be >= 1, got {BATCH_SIZE}')
+BASE_BATCH_SIZE = 50
+INPUT_CHANNELS = 5 
+
+# kernel_size = 51  # 51 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35
+POS_D = D = 128  
+P = 1
+S = 1
+R = parser_args.ratio
+NUM_LAYERS = parser_args.num_layers 
+DROP_OUT = parser_args.dp # dropout 仅指分类头的。不能在主干。ref. https://arxiv.org/abs/1801.05134v1
+HARD_RATIO = parser_args.hard
+RE_GEN_DATA_EPOCH = parser_args.rg
+MAX_TRAIN_EPOCH = parser_args.max_epoch
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：scaled_lr_step】Scale scheduler step_size by batch size while keeping sample-level cadence.。
+# 参数：base_step, batch_size, base_batch_size。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def scaled_lr_step(base_step: int, batch_size: int, base_batch_size: int = BASE_BATCH_SIZE) -> int:
+    """Scale scheduler step_size by batch size while keeping sample-level cadence."""
+    return max(1, int(round(base_step * base_batch_size / batch_size)))
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：scaled_warmup_steps】函数 scaled_warmup_steps：封装当前模块中的一个独立职责，具体计算见下方原始实现。
+# 参数：base_warmup_steps, batch_size, base_batch_size。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def scaled_warmup_steps(base_warmup_steps: int, batch_size: int, base_batch_size: int = BASE_BATCH_SIZE) -> int:
+    return max(1, int(round(base_warmup_steps * base_batch_size / batch_size)))
+
+if parser_args.manual and parser_args.learnable_emb:
+    from mix_data_pos_all_manual import *
+elif parser_args.pri:
+    from mix_data_pos_all_PRI import *
+else:
+    from mix_data_pos_all import *
+
+if parser_args.fmask == 'r':
+    F_MASK = lambda x: torch.rand_like(x) * 2 - 1
+elif parser_args.fmask == 'm':
+    F_MASK = lambda x: torch.mean(x, axis=0)
+elif parser_args.fmask == 'c':
+    F_MASK = lambda x: torch.zeros_like(x)
+
+# TCN: modern TCN
+# Linear 线性（模）值域宽尺度特征提取
+# mask（mean 掩码）掩码难样本处理 randMask 随机掩码
+# D L R: TCN 参数
+# MT: 混入测试集 mix test
+# Easy: 2,2,1,2
+# Hr_: hard ratio + m r c (掩码方式)
+NAME = f'{DATA_NAME}{HARD_RATIO}Hr{parser_args.fmask}{RE_GEN_DATA_EPOCH}R'
+
+
+IF_MIX_TEST = parser_args.mix_test
+if IF_MIX_TEST:
+    NAME = NAME + '_MT' 
+
+IF_LAERNABLE_EMB = parser_args.learnable_emb
+if IF_LAERNABLE_EMB:
+    NAME = NAME + '_LEmb'
+    from my_datastes import MyDataSet_woEmb as MyDataSet
+else:
+    from my_datastes import MyDataSet
+
+os.environ.setdefault("MPLBACKEND", "Agg")
+from my_tools import *
+seed_everything()
+
+# %% 模型、优化器选择
+# 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+if parser_args.model == 'modernTCN':
+    NAME = f'TCN_{parser_args.ls}KS{parser_args.ss}_{D}D{NUM_LAYERS}L{R}R{DROP_OUT*10:.0f}dp_{NAME}'
+    # from TCNmodelPosAll import ModernTCN_DC
+    from ModernTCN import ModernTCNnew
+    # 不可结构重参数化：
+    # model = ModernTCN_DC(INPUT_CHANNELS, WINDOW_SIZE, TAG_LEN, D=D,
+    #                      P=P, S=S, kernel_size=kernel_size, r=R, num_layers=NUM_LAYERS, pos_D=POS_D).to(device)
+
+    # 可结构重参数化：
+    # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+    model = ModernTCNnew(INPUT_CHANNELS, 
+                        TAG_LEN, 
+                        D=D,
+                        ffn_ratio=R, 
+                        num_layers=NUM_LAYERS, 
+                        large_sizes=parser_args.ls,
+                        small_size=parser_args.ss,
+                        backbone_dropout=0.,
+                        head_dropout=DROP_OUT,
+                        stem = IF_LAERNABLE_EMB
+                        ).to(device)
+    
+    
+    # * CNN 使用的优化器
+    
+    learn_rate = 4e-3
+    # learn_rate = 2e-4
+    # MIN_LR = 1e-4
+    # optimizer = torch.optim.SGD(model.parameters(), lr=1e-2, momentum=0.99)
+    # optimizer = torch.optim.Adam(model.parameters(), lr=learn_rate)
+    # 【关键步骤】优化配置：学习率、权重衰减和调度策略会直接影响可复现性。
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learn_rate)
+
+    # < 50  e 0.004
+    # < 100 e 0.002
+    # < 150 e 0.001
+    # < 200 e 0.0005
+    # < 250 e 0.00025
+    # < 300 e 0.000125
+    step_size = scaled_lr_step(base_step=50, batch_size=BATCH_SIZE)
+    lr_scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=step_size, gamma=0.5)
+    scheduler_step_mode = 'per-epoch'
+
+
+# 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+elif parser_args.model == 'Transformer':
+    if not IF_LAERNABLE_EMB:
+        D = 128 * 5
+        NAME = f'TF_{D}D{NUM_LAYERS}L{R}R{DROP_OUT*10:.0f}dp_{NAME}'
+        from models.Transformer import Model, Configs
+        configs = Configs()
+        configs.d_model = D
+        configs.e_layers = NUM_LAYERS
+        configs.d_ff = D * R
+        configs.n_heads = 4
+        configs.dropout = DROP_OUT
+        
+        # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+        model = Model(configs=configs, wide_value_emb=True).to(device)
+    
+    else:
+        D = 128 * 2
+        NAME = f'TF_{D}D{NUM_LAYERS}L{R}R{DROP_OUT*10:.0f}dp_{NAME}'
+        from models.Transformer import Model, Configs
+        configs = Configs()
+        configs.d_model = D
+        configs.e_layers = NUM_LAYERS
+        configs.d_ff = D * R
+        configs.n_heads = 2
+        configs.dropout = DROP_OUT
+        
+        # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+        model = Model(configs=configs, wide_value_emb=False).to(device)
+        
+    # * TF 使用的优化器
+    base_transformer_lr = 2e-4
+    learn_rate = base_transformer_lr * (BATCH_SIZE / BASE_BATCH_SIZE)
+    learn_rate = max(5e-5, learn_rate)
+    if learn_rate >= 1e-2:
+        raise ValueError(f"Unsafe Transformer learn_rate={learn_rate}. Refuse to run.")
+    # 【关键步骤】优化配置：学习率、权重衰减和调度策略会直接影响可复现性。
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learn_rate, betas=(0.9, 0.98), weight_decay=1e-2)
+    step_size = scaled_lr_step(base_step=50, batch_size=BATCH_SIZE)
+    lr_scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=step_size, gamma=0.5)
+    scheduler_step_mode = 'per-epoch'
+    
+# 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+elif parser_args.model == 'iTransformer':
+    assert IF_LAERNABLE_EMB == True, "iTransformer 模型必须使用可学习的 emb. TODO"
+    D = 128 * 2
+    NAME = f'iTransformer_{NUM_LAYERS}L{R}R{DROP_OUT*10:.0f}dp_{NAME}'
+    from models.iTransformer import Model, Configs
+    configs = Configs()
+    configs.e_layers = NUM_LAYERS
+    configs.d_ff = configs.d_model * R
+    configs.dropout = DROP_OUT
+    
+    # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+    model = Model(configs=configs, wide_value_emb=False).to(device)
+        
+    # * TF 使用的优化器
+    learn_rate = 0.
+    # 【关键步骤】优化配置：学习率、权重衰减和调度策略会直接影响可复现性。
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learn_rate)
+    warmup_steps = scaled_warmup_steps(base_warmup_steps=50, batch_size=BATCH_SIZE)
+    lr_lambda = lambda step: (D ** -0.5) * min((step+1) ** -0.5, (step+1) * warmup_steps ** -1.5) 
+    lr_scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+    scheduler_step_mode = 'per-epoch'
+    
+# 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+elif parser_args.model == 'TimesNet':
+    assert IF_LAERNABLE_EMB == True, "TimesNet 模型必须使用可学习的 emb. TODO"
+    
+    D = 128
+    NAME = f'TimesNet_{D}D{NUM_LAYERS}L{R}R{DROP_OUT*10:.0f}dp_{NAME}'
+    from models.TimesNet import Model, Configs
+    configs = Configs()
+    configs.d_model = D
+    configs.e_layers = NUM_LAYERS
+    configs.d_ff = D * R
+    configs.dropout = DROP_OUT
+    
+    
+    # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+    model = Model(configs=configs, wide_value_emb=False).to(device)
+    
+    # 优化器
+    learn_rate = 0.001
+    # 【关键步骤】优化配置：学习率、权重衰减和调度策略会直接影响可复现性。
+    optimizer = torch.optim.RAdam(model.parameters(), lr=learn_rate)
+    step_size = scaled_lr_step(base_step=50, batch_size=BATCH_SIZE)
+    lr_scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=step_size, gamma=0.1)
+    scheduler_step_mode = 'per-epoch'
+    
+else:
+    raise ValueError('model 选择错误')
+
+script_fp = get_script_fingerprint(Path(__file__).resolve())
+optimizer_name = optimizer.__class__.__name__
+scheduler_name = lr_scheduler.__class__.__name__
+use_amp = parser_args.model != 'Transformer'
+# 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+max_grad_norm = 1.0 if parser_args.model == 'Transformer' else None
+print(
+    # 【关键步骤】模型构造：从此处开始，结构开关必须与后续检查点严格匹配。
+    f"[RunMeta] model={parser_args.model} learn_rate={learn_rate:.8g} "
+    f"optimizer={optimizer_name} scheduler={scheduler_name} "
+    f"scheduler_step_mode={scheduler_step_mode} use_amp={use_amp} "
+    f"max_grad_norm={max_grad_norm} script_fp={script_fp}"
+)
+
+# %%
+# 训练数据准备
+# ------------------------------------------------------------------
+# 【FunctionDef：make_data】生成数据集。
+# 参数：d。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def make_data(d: List[List[np.ndarray]]) -> tuple[Tensor, Tensor]:
+    """生成数据集
+    Args:
+        d 数据集
+    Returns:
+        inputs = 特征
+        targets = 标签，从 0 开始
+    """
+    inputs = np.array([i[0] for i in d], dtype=np.float32)
+    targets = np.array([i[-1] for i in d], dtype=np.int64) - 1
+    
+    return torch.FloatTensor(inputs), torch.LongTensor(targets)
+
+
+# %%
+
+df_list, test_df_list = read_dfs()
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：make_loader】按配置构造并返回目标对象。
+# 参数：batch_size, num_workers, hard。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def make_loader(batch_size, num_workers, hard=1.):
+    if IF_MIX_TEST:
+        # 混入测试集 =====
+        test_df_split_list: List[List[pd.DataFrame]] = [split_label(i) for i in test_df_list]
+        d_train = mix_data_gen(df_list, 100, 100, 25, True, test_df_split_list)
+        d_valid = mix_data_gen(df_list, 20, 50, 20, True, test_df_split_list)
+        # 混入测试集 end =====
+    else:
+        d_train = mix_data_gen(df_list, 100, 100, 25, True)
+        d_valid = mix_data_gen(df_list, 20, 50, 20, True)
+    
+    # 【关键步骤】批处理装载：这里决定 batch、shuffle、worker 和样本顺序语义。
+    training_loader = Data.DataLoader(
+        MyDataSet(*make_data(d_train), hard=hard, f_mask=F_MASK), batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=True)
+    # 【关键步骤】批处理装载：这里决定 batch、shuffle、worker 和样本顺序语义。
+    validing_loader = Data.DataLoader(
+        MyDataSet(*make_data(d_valid), hard=None), batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=True)
+
+    return training_loader, validing_loader
+
+# %%
+# 测试集 ==== 后面统一测试
+test_windows = []
+
+for test_df in test_df_list:
+    # 通过时间窗切片的方法生成数据集
+    for i in range(0, test_df.shape[0] - WINDOW_SIZE, WINDOW_SIZE):
+        # 生成一个时间窗
+        df_window = test_df.iloc[i:i+WINDOW_SIZE, :]
+        # 生成一个样本
+        m2, m3 = to_dict(df_window)
+        # 加入到测试集中
+        test_windows.append([m2, m3])
+
+d_test = test_windows
+# 【关键步骤】批处理装载：这里决定 batch、shuffle、worker 和样本顺序语义。
+testing_loader = Data.DataLoader(MyDataSet(*make_data(d_test)), batch_size=BATCH_SIZE, shuffle=True, num_workers=NUM_WORKERS, pin_memory=True)
+# 【关键步骤】批处理装载：这里决定 batch、shuffle、worker 和样本顺序语义。
+testing_loader_mini = Data.DataLoader(
+    MyDataSet(*make_data(target_domain_data_gen(test_df_list[2], 20, 50))),
+    batch_size=BATCH_SIZE,
+    shuffle=True,
+    num_workers=NUM_WORKERS,
+    pin_memory=True,
+)
+
+
+# %%
+# 释放显卡内存
+torch.cuda.empty_cache()
+
+# %%
+# ------------------------------------------------------------------
+# 【FunctionDef：criterion】自定义 loss function。
+# 参数：outputs, targets。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def criterion(outputs: torch.FloatTensor, targets: torch.FloatTensor):
+    """自定义 loss function
+    loss_1 : 模型最终输出的交叉熵损失
+    """
+    
+    # loss_1 = focal_loss(outputs.view(-1, 12), targets.view(-1), alpha=None, reduction='mean')
+    loss_1 = nn.CrossEntropyLoss()(outputs.view(-1, 12), targets.view(-1))
+    return loss_1
+
+
+
+# %%
+
+
+# ------------------------------------------------------------------
+# 【FunctionDef：epoch_test_loss】函数 epoch_test_loss：封装当前模块中的一个独立职责，具体计算见下方原始实现。
+# 参数：model, validing_loader, testing_loader_mini。
+# 返回/副作用：以函数 return 和文件/模型状态写入语句为准；调用前应核对输入契约。
+# ------------------------------------------------------------------
+def epoch_test_loss(model, validing_loader, testing_loader_mini):
+    vaild_loss = 0
+    with torch.no_grad():
+        for batch_idx, (data, target) in enumerate(validing_loader):
+            data = data.to(device)
+            target = target.to(device)
+            ensure_finite_tensor(data, "eval_valid_inputs", -1, batch_idx, get_current_lr(optimizer))
+            output = model(data)
+            ensure_finite_tensor(output, "eval_valid_outputs", -1, batch_idx, get_current_lr(optimizer))
+            
+            loss_val = criterion(output, target)
+            ensure_finite_tensor(loss_val.detach(), "eval_valid_loss", -1, batch_idx, get_current_lr(optimizer))
+            vaild_loss += loss_val.item()
+    vaild_loss /= len(validing_loader)
+
+    # 注意这个 test loss mini
+    test_loss = 0
+    with torch.no_grad():
+        test_loss = 0
+        predictions = np.array([]).astype(int)
+        targets = np.array([]).astype(int)
+        for batch_idx, (data, target) in enumerate(testing_loader_mini):
+            data = data.to(device)
+            target = target.to(device)
+            ensure_finite_tensor(data, "eval_testmini_inputs", -1, batch_idx, get_current_lr(optimizer))
+            output = model(data)
+            ensure_finite_tensor(output, "eval_testmini_outputs", -1, batch_idx, get_current_lr(optimizer))
+
+            predictions = np.append(predictions, torch.argmax(
+                output.view(-1, 12), -1).cpu().numpy())
+            targets = np.append(targets, target.view(-1).cpu().numpy())
+
+            loss_val = criterion(output, target)
+            ensure_finite_tensor(loss_val.detach(), "eval_testmini_loss", -1, batch_idx, get_current_lr(optimizer))
+            test_loss += loss_val.item()
+
+        test_loss /= len(testing_loader_mini)
+    return vaild_loss, test_loss, accuracy_score(predictions, targets)
+
+
+# %%
+
+loss_record = {"train": [], "vaild": [], "test": [], "acc": []}
+
+epoch_start = 0 # 这里可以直接加载接着训练
+
+# epoch_start = epoch
+# epoch_start, loss_record = load_checkpoint(model, f'./saved_models/{NAME}_cp-{epoch_start}.pth', None, device)
+# epoch_start, loss_record = load_checkpoint(model, f'saved_models/TCN_51KS5_128D24L2R0dp_PosAll80Hr1R_MT_cp-449.pth', None, device)
+# epoch_start, loss_record = load_checkpoint(model, f'saved_models/TCN_51KS5_128D24L2R0dp_2lr_PosAll75Hr1R_MT_mloss_0.129_cp-822.pth', None, device)
+# epoch_start, loss_record = load_checkpoint(model, f'saved_models/TCN_linear_mask_128D24L2R_POS_ALL_MT_mloss_0.17166166976094246_cp-295.pth', None, device)
+# _, _ = load_checkpoint(model, f'./saved_models/ModernTCN_DC_modmix_cp-221.pth')
+
+# lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, 25)
+
+# test_loss_min = .3 if IF_MIX_TEST else .5
+test_loss_min = float('inf')
+best_ckpt_path = f'./saved_models/{NAME}_{now}_mloss.pth'
+# training_loader, validing_loader = make_loader(BATCH_SIZE)
+print("参数量：", sum(p.numel() for p in model.parameters() if p.requires_grad), end=' ')
+print(NAME, "start train:", epoch_start)
+
+# %%
+
+# 自动、混合精度
+from torch.cuda.amp import autocast, GradScaler
+scaler = GradScaler(enabled=use_amp)
+
+model.to(device)
+model.train()
+
+l = tqdm(range(epoch_start, epoch_start + MAX_TRAIN_EPOCH))
+# 【关键步骤】训练主循环：每轮训练、验证、选模和日志应保持同一评价口径。
+for epoch in l:  # 在数据集上循环多次
+    running_loss = 0.0
+    # 重生成数据集
+    if epoch % RE_GEN_DATA_EPOCH == 0:
+        # training_loader, validing_loader = make_loader(BATCH_SIZE, hard=min(epoch / 100, 0.8))
+        training_loader, validing_loader = make_loader(BATCH_SIZE, NUM_WORKERS, hard=HARD_RATIO * 0.01)
+        
+
+    # 先测试一下
+    model.eval()
+    v, t, a = epoch_test_loss(model, validing_loader, testing_loader_mini)
+    loss_record["vaild"].append(v)
+    loss_record["test"].append(t)
+    loss_record["acc"].append(a)
+    plot_loss(loss_record, f'{NAME}_{now}')
+    
+    
+    # 保存最小的 test loss 模型
+    current_test_loss = float(loss_record["test"][-1])
+    if np.isfinite(current_test_loss) and test_loss_min > current_test_loss:
+        test_loss_min = current_test_loss
+        print(f'Epoch {epoch} test loss min {test_loss_min}, acc {loss_record["acc"][-1]}')
+        # save_checkpoint(epoch, loss_record, model, optimizer, f'./saved_models/{NAME}_mloss_{test_loss_min:.3f}_cp-{epoch-1}.pth')
+        save_checkpoint(epoch, loss_record, model, optimizer, best_ckpt_path)
+        # plot_loss(loss_record, f'{NAME}_{now}_mloss')
+    elif not np.isfinite(current_test_loss):
+        # 【关键步骤】损失计算：注意标签形状、忽略位置和多分支权重。
+        print(f"[Warning] non-finite testing_loader_mini loss at epoch={epoch}, skip best-checkpoint update.")
+
+        
+    model.train()
+    for i, data in enumerate(training_loader):
+        # 获取输入；数据是 [输入、标签] 的列表
+        inputs, labels = data[0].to(device), data[-1].to(device)
+        ensure_finite_tensor(inputs, "train_inputs", epoch, i, get_current_lr(optimizer))
+
+
+        # 将参数梯度归零
+        optimizer.zero_grad(set_to_none=True)
+
+        with autocast(enabled=use_amp):
+            # forward + backward + optimize
+            outputs = model(inputs)
+            ensure_finite_tensor(outputs, "train_outputs", epoch, i, get_current_lr(optimizer))
+            # 计算最后维度的交叉熵损失然后平均
+            # 【关键步骤】损失计算：注意标签形状、忽略位置和多分支权重。
+            loss = criterion(outputs, labels)
+            ensure_finite_tensor(loss.detach(), "train_loss", epoch, i, get_current_lr(optimizer))
+
+        if use_amp:
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
+            ensure_finite_grads(model, epoch, i, get_current_lr(optimizer))
+            if max_grad_norm is not None:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            loss.backward()
+            ensure_finite_grads(model, epoch, i, get_current_lr(optimizer))
+            if max_grad_norm is not None:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+
+        running_loss += loss.item()
+        l.set_description("E%d, loss=%.3f, vaild=%.3f, test=%.3f, acc=%.2f" %
+                          (epoch + 1, loss.item(), loss_record["vaild"][-1], loss_record["test"][-1], loss_record["acc"][-1]))
+        
+    # if epoch < 300:
+    lr_scheduler.step()
+        
+        
+    loss_record["train"].append(running_loss / len(training_loader))
+    
+    if epoch % 50 == 49:
+        save_checkpoint(epoch, loss_record, model, optimizer, f'./saved_models/{NAME}_{now}.pth')
+
+print('Finished Training')
+final_ckpt_path = f'./saved_models/{NAME}_{now}_cp-{epoch}.pth'
+save_checkpoint(epoch, loss_record, model, optimizer, final_ckpt_path)
+
+
+# %%
+plot_loss(loss_record, f'{NAME}_{now}')
+
+
+print(f'learn_rate={learn_rate} batch_size={BATCH_SIZE}')
+print("训练集样本数：", len(training_loader.dataset), "验证集样本数：", len(validing_loader.dataset))
+print("训练集批次数：", len(training_loader), "验证集批次数：", len(validing_loader))
+print("训练集损失：", loss_record["train"][-1], "验证集损失：", loss_record["vaild"][-1], "测试集损失：", loss_record["test"][-1])
+print("模型参数量：", sum(p.numel() for p in model.parameters() if p.requires_grad))
+print("模型信息：", model)
+# print('step lr last = 2e-4 cosin')
+print("优化器信息：", optimizer)
+
+# %%
+# model=ModernTCN_DC(input_channels,seq_length,n_classes, D=D,P=P, S=S,kernel_size=kernel_size,num_layers=num_layers)
+# model.to(device)
+#
+if os.path.exists(best_ckpt_path):
+    checkpoint_path = best_ckpt_path
+else:
+    raise RuntimeError(
+        f"best checkpoint not found: {best_ckpt_path}. "
+        "This run is invalid (best metric was never updated with finite value)."
+    )
+
+checkpoint = torch.load(checkpoint_path)
+#model = torch.load('./saved_models/tf_ModernTCN_DC_1000_cp-20.pth')
+model.load_state_dict(checkpoint['model_state_dict'])
+model.to(device)
+model.eval()
+
+with torch.no_grad():
+    eval_loaders = [
+        ('valid', validing_loader),
+        ('testing_loader', testing_loader),
+        (
+            'targetmini',
+            Data.DataLoader(
+                MyDataSet(*make_data(target_domain_data_gen(test_df_list[2], 10, 100))),
+                batch_size=BATCH_SIZE,
+                shuffle=True,
+                num_workers=NUM_WORKERS,
+                pin_memory=True,
+            ),
+        ),
+    ]
+    for split_name, l in eval_loaders:
+        loss = 0
+        predictions = np.array([]).astype(int)
+        targets = np.array([]).astype(int)
+        for batch_idx, (data, target) in enumerate(tqdm(l)):
+            data = data.to(device)
+            target = target.to(device)
+            ensure_finite_tensor(data, f"eval_{split_name}_inputs", -2, batch_idx, get_current_lr(optimizer))
+            output = model(data)
+            ensure_finite_tensor(output, f"eval_{split_name}_outputs", -2, batch_idx, get_current_lr(optimizer))
+
+            # 计算预测值
+            predictions = np.append(predictions, torch.argmax(
+                output.view(-1, 12), -1).cpu().numpy())
+
+            targets = np.append(targets, target.view(-1).cpu().numpy())
+
+            loss_val = criterion(output, target)
+            ensure_finite_tensor(loss_val.detach(), f"eval_{split_name}_loss", -2, batch_idx, get_current_lr(optimizer))
+            loss += loss_val.item()
+
+        loss /= len(l)
+        loss_tag = f'{loss:.3f}' if np.isfinite(loss) else 'nan'
+        confusion_matrix(predictions, targets, f'{NAME}_{now}_{split_name}_mloss{loss_tag}')
+        print(f'Average loss: {loss}')
+
+
+
+# %%
+# 释放显卡内存
+torch.cuda.empty_cache()

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "chapter": 3,
+  "hash_mode": "sha256_lf_normalized",
+  "locked_files": {
+    "README.md": "0f18ee607fff64736fc4289aaaa1fd2fd993f22fb48033d7c5d0cd2bc044ef94",
+    "__init__.py": "d3a82f7408419315be8d16404c6e79f71fbbfe50d6b892564c06ff8e7f2515ed",
+    "build_release_lock.py": "a8fdfa0a8f7d33316c1d4b864825693b835ecf76aa22a9e76015a01c3e33323b",
+    "collect_results.py": "d4c92b4eddb883d7e99d17a2528b7228edf7c3144428ad42d3b4cd97a413b828",
+    "data.py": "ababedfbbef7334db7c0b1ca374aa50e03b1ba685df4d891c5627ff1cf8d37a0",
+    "engine.py": "c112fef1815101d227e91d572a85f5676aa4ba51e271ddedea2dddc45a786d6e",
+    "evaluate.py": "ef2b7ee144c1762e28c25b176eb6ea734117297f821f9b13fabaa2a2d03014bf",
+    "model.py": "b9779e00388ec36383d333b801df30b365b0b9e9a6f26d013cae9dd2360366f5",
+    "preflight.py": "cfd54eb86392f12a378fe8ab7c3ef5f6785b16fe1076be87d0f86ba5c77b1f18",
+    "requirements.txt": "f0e809e4e8abffb0f909f68913d11d190ea0a866b6ec968e40c17b380ee1ffdf",
+    "run_pair.py": "c3cde8eb5d9588da01c3edc33731f5d34c0829b593f414fd3b6b9d4e5fdf6ecf",
+    "run_server.sh": "04f817ae883588fb838621c7bb41cdbb359f6d031baaf604ed79debbf5e2a30b",
+    "source_lock.json": "54e68e83c4cec7c98b0a6753f831848c8f810b3f60c213405827c90f4d890b5d",
+    "train.py": "329d05a5c9265e5112bf12c8f96de990ebeec3fa21a38c97853ed9d6c7dc680b",
+    "utils.py": "33cc8cee427cd3b81771b13e5aede8f69145e83c06ef81290f145987a38285c2",
+    "tests/__init__.py": "6206d7297e1b8dd4e349ad9bf1ce96cbb5dba09efcf26b7eea5fd979288e56a5",
+    "tests/test_isolation.py": "65ff96fbb2118e6c10a5ea1901bd8b89b87bb1e54295ef68534b630646a22f0d",
+    "tests/test_model_contract.py": "2723acf18790b0cb9df6ff2cef434e590af98738889fd16ca66c8d7895d0be68",
+    "tests/test_reporting.py": "3fe547224893e42db7e7feb02998c170b13823f07ae5947aa888029ea552f18a",
+    "tests/test_resume.py": "4a4f949803454b77cb499e2d5dbc4f77de788fcc0c5d7f0dd6372f64574144ad",
+    "tests/test_training_smoke.py": "afa30aa371bf0d3bd6e8578c921ae7fc9e122f5473089ae21160c06300a8c461"
+  },
+  "data_identity": {
+    "file_hash": "sha256_full_content",
+    "manifest_fingerprint": "sha256",
+    "fingerprint": "90a049b0e5d5eb0672ce7f2560602a60ea0d233df578983e1fcf8f93d9a9714e",
+    "file_count": 15,
+    "files": [
+      {
+        "relative_path": "训练数据集/信号类型10训练集.txt",
+        "size_bytes": 14184590,
+        "sha256": "cfe718cc54e2f1c6aac251ba41da574aa5bd6b314fb4a5d38ecdaf0250e86c6c"
+      },
+      {
+        "relative_path": "训练数据集/信号类型11训练集.txt",
+        "size_bytes": 18617584,
+        "sha256": "4df754cf920616d5a3de18fdfdd49eefc3d629d36c0c3ca60378a4018f1d9747"
+      },
+      {
+        "relative_path": "训练数据集/信号类型12训练集.txt",
+        "size_bytes": 2629641,
+        "sha256": "12d25b1b4686470132a353108b6b1319ca24ef6fbdb37fd9991b94cf05bccfcd"
+      },
+      {
+        "relative_path": "训练数据集/信号类型1训练集.txt",
+        "size_bytes": 15160742,
+        "sha256": "9d1a043208ef2e36d3c2bf722e494d6c7d2459d6103b927ebdca6f28766b3d94"
+      },
+      {
+        "relative_path": "训练数据集/信号类型2训练集.txt",
+        "size_bytes": 14053271,
+        "sha256": "d10256b30ee366b685cfd0d0a52bae543afb0266c6ad084b2045cf8d6d007b02"
+      },
+      {
+        "relative_path": "训练数据集/信号类型3训练集.txt",
+        "size_bytes": 22596098,
+        "sha256": "b71095154b95687b6b62b373faab014a6688881d03d5f63d4fe2b8da51b41534"
+      },
+      {
+        "relative_path": "训练数据集/信号类型4训练集.txt",
+        "size_bytes": 15552055,
+        "sha256": "ca1d9280f2b0cfdab9b28d978e39ecd8a7dd286299a0b23675b42adcd9bc4f5e"
+      },
+      {
+        "relative_path": "训练数据集/信号类型5训练集.txt",
+        "size_bytes": 16108779,
+        "sha256": "048e455b7f2860c2447083c536211e574fd3adab7c3e9f0d5fb17541b30149cc"
+      },
+      {
+        "relative_path": "训练数据集/信号类型6训练集.txt",
+        "size_bytes": 16822351,
+        "sha256": "7323286e0031b01eaedfb8be719d5d05370e62524dae77a056c08c3b9218aafa"
+      },
+      {
+        "relative_path": "训练数据集/信号类型7训练集.txt",
+        "size_bytes": 18237706,
+        "sha256": "18cf70c91f408eb666a48f6c814cc70c611b3409372e89510eea7e5335ebaded"
+      },
+      {
+        "relative_path": "训练数据集/信号类型8训练集.txt",
+        "size_bytes": 26064371,
+        "sha256": "23973fbce251025980f4171a4bd57f0398879e3ff34d3bf8e9632b6d825cb0f3"
+      },
+      {
+        "relative_path": "训练数据集/信号类型9训练集.txt",
+        "size_bytes": 17655811,
+        "sha256": "476fa718672d291971218cc19b9ec030d8665a0210417658608b418b0a170d26"
+      },
+      {
+        "relative_path": "验证数据集/验证集1.txt",
+        "size_bytes": 117103633,
+        "sha256": "42a611a1fae1843cf65785acefac60ecd89d129d9b5c96cc4cc2523a1addb6eb"
+      },
+      {
+        "relative_path": "验证数据集/验证集2.txt",
+        "size_bytes": 207649922,
+        "sha256": "770ade46e9aac6e1068be1028d6cbc96cf1411934261b0e3e1f70edf5bfb3740"
+      },
+      {
+        "relative_path": "验证数据集/验证集3.txt",
+        "size_bytes": 302962752,
+        "sha256": "c5a199ea653e792751860d8fa05fb7ac3147086ce3d392d92a59d6fac99b5eac"
+      }
+    ]
+  },
+  "protected_source_lock_sha256": "54e68e83c4cec7c98b0a6753f831848c8f810b3f60c213405827c90f4d890b5d",
+  "project_git_commit": "2bcfaf2145c00c20ca8f3f1a016caab19c687bf7"
+}

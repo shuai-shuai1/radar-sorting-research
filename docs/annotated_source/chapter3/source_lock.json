@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "hash_mode": "sha256_lf_normalized",
+  "archived_baseline": {
+    "commit": "49d38efea5201dcbd0950f86835f92a4935d9ad1",
+    "path": "ModernTCN.py",
+    "git_blob_sha1": "9bb8338ac09cd5030c93959445aff4237ae14036",
+    "blob_size_bytes": 12811,
+    "local_git_dir_hint": "D:/fenxuan/baseline_inner_git_backup_20260418_145500"
+  },
+  "locked_files": {
+    "baseline/ModernTCN.py": "54e1555e4b0ff719e90187650de579e50a23d14faadab4d6275dfe083b9e7791",
+    "baseline/tcn_pos_all.py": "526ed194cb88ebab061bec071f207ffabeadd589a52a8a7f7d0cdf66cd984bc4",
+    "baseline/my_datastes.py": "bee598746a8c4afd08b349bb250deb0d27f21307b121210ba1376a393113ce15",
+    "baseline/mix_data_pos_all.py": "48f6c196f2c43b663b49b51b9d576caab32802166caf48191408656c710b428a",
+    "twostage/model.py": "f104a1736605650e75cb05939b57096dffa27bd0934864ff332feaf4d4b53259",
+    "twostage/train.py": "8a45dc8d75b728f5bba5ce8867b0bc98b2cea12a46a5c16c876e0f6add4e1c3c",
+    "twostage/eval.py": "ac6cb1f3891844fc7a4d2e769d2a1f5b07321a6517940bd1d8910df5e0214a90",
+    "twostage/config.py": "ec4392efadff4a34c77f61c2b7726c25b270e2f8547abdea4571a5351c3eee61",
+    "twostage/run.sh": "b670d498587314032a85e0f922d4a93d06bfef90eb1eba0c54e9fd84cbcdeced"
+  }
+}
