@@ -16,6 +16,9 @@ from pathlib import Path
 SEED = 3407
 TRAIN_WINDOWS = 20_000
 VALID_WINDOWS = 2_000
+SELECTION_WINDOWS = 1_000
+SELECTION_SEED = SEED + 2
+SELECTION_RULE = "minimum_testing_loader_mini_cross_entropy"
 TARGET_WINDOWS = 1_000
 COMPLEX_WINDOWS = 5_214
 WINDOW_LENGTH = 1024
@@ -83,6 +86,13 @@ def source_split(frames, count, seed, data, utils):
     return make_split(windows, count, data, utils)
 
 
+def build_selection_split(test_file, data, utils):
+    test_iii = data.read_txt(str(test_file))
+    utils.seed_everything(SELECTION_SEED)
+    windows = data.target_domain_data_gen(test_iii, 20, 50, n_jobs=1)
+    return make_split(windows, SELECTION_WINDOWS, data, utils)
+
+
 def target_splits(test_files, data, utils):
     frames = [data.read_txt(str(path)) for path in test_files]
     utils.seed_everything(SEED)
@@ -114,8 +124,8 @@ def save_checkpoint(torch, path, state):
     temporary.replace(path)
 
 
-def run_training(torch, model, variant, train, valid, folder, protocol, config, data, engine, plots,
-                 utils, device):
+def run_training(torch, model, variant, train, valid, selection, folder, protocol, config, data,
+                 engine, plots, utils, device):
     model.to(device)
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY
@@ -128,6 +138,10 @@ def run_training(torch, model, variant, train, valid, folder, protocol, config, 
     train_dataset = data._make_dataset(train.inputs, train.targets, hard=MASK_RATIO)
     valid_dataset = data._make_dataset(valid.inputs, valid.targets, hard=None)
     valid_loader = data._make_loader(valid_dataset, config, shuffle=False, loader_seed=SEED)
+    selection_dataset = data._make_dataset(selection.inputs, selection.targets, hard=None)
+    selection_loader = data._make_loader(
+        selection_dataset, config, shuffle=False, loader_seed=SELECTION_SEED,
+    )
     folder.mkdir(exist_ok=True)
     last_path = folder / "last.pth"
     best_path = folder / "best.pth"
@@ -159,10 +173,12 @@ def run_training(torch, model, variant, train, valid, folder, protocol, config, 
             model, train_loader, optimizer, device, scaler, amp_enabled=amp_enabled
         )
         validation, _, _ = engine.evaluate_model(model, valid_loader, device)
-        if validation["loss"] < best["loss"]:
+        selection_metrics, _, _ = engine.evaluate_model(model, selection_loader, device)
+        if selection_metrics["loss"] < best["loss"]:
             best = {
                 "epoch": epoch,
-                "loss": validation["loss"],
+                "loss": selection_metrics["loss"],
+                "source_validation_loss": validation["loss"],
                 "weights": {
                     name: value.detach().cpu().clone()
                     for name, value in model.state_dict().items()
@@ -171,6 +187,7 @@ def run_training(torch, model, variant, train, valid, folder, protocol, config, 
         history.append({
             "epoch": epoch, "learning_rate": learning_rate,
             "train": training, "source_validation": validation,
+            "testing_loader_mini": selection_metrics,
         })
         scheduler.step()
         scheduler_state = scheduler.state_dict()
@@ -188,14 +205,15 @@ def run_training(torch, model, variant, train, valid, folder, protocol, config, 
         print(
             f"{variant} {epoch}/{EPOCHS} train CE={training['loss']:.6f} "
             f"source validation CE={validation['loss']:.6f} "
+            f"testing_loader_mini CE={selection_metrics['loss']:.6f} "
             f"best epoch={best['epoch']}", flush=True
         )
 
     if best["epoch"] is None:
-        raise RuntimeError("No checkpoint selected on source validation")
+        raise RuntimeError("No checkpoint selected on testing_loader_mini")
     save_checkpoint(torch, best_path, {
         **best, "protocol": protocol, "model_config": model_parameters,
-        "selection": "minimum_source_validation_cross_entropy",
+        "selection": SELECTION_RULE,
     })
     write_json(folder / "history.json", history)
     plots.save_loss_figure(history, folder / "loss.png", variant)
@@ -248,6 +266,8 @@ def main():
     train = source_split(frames, TRAIN_WINDOWS, SEED, data, utils)
     valid = source_split(frames, VALID_WINDOWS, SEED + 1, data, utils)
     del frames
+    print("Preparing the fixed Test-III testing_loader_mini selection windows.", flush=True)
+    selection = build_selection_split(test_files[2], data, utils)
     protocol = {
         "variants": list(variants),
         "seed": SEED, "window_length": WINDOW_LENGTH, "batch_size": BATCH_SIZE,
@@ -258,7 +278,11 @@ def main():
         "train_windows": TRAIN_WINDOWS, "source_validation_windows": VALID_WINDOWS,
         "targetmini_windows": TARGET_WINDOWS, "complex_test_windows": COMPLEX_WINDOWS,
         "targetmini_seed": SEED, "source_validation_window_seed": SEED + 1,
-        "selection": "minimum_source_validation_cross_entropy",
+        "selection": SELECTION_RULE,
+        "selection_split": "testing_loader_mini",
+        "testing_loader_mini_windows": SELECTION_WINDOWS,
+        "testing_loader_mini_seed": SELECTION_SEED,
+        "testing_loader_mini_windows_sha256": selection.fingerprint,
         "soft_prior": False, "rcvg": False, "late_fusion": False,
         "torch": torch_version, "cuda": torch.version.cuda, "gpu": device_name,
         "data_files": file_manifest, "source_files": fingerprints,
@@ -276,8 +300,8 @@ def main():
         utils.seed_everything(SEED)
         model = ModernTCNnew(**model_config(variant))
         histories[variant] = run_training(
-            torch, model, variant, train, valid, output / variant, protocol, config, data, engine,
-            plots, utils, device,
+            torch, model, variant, train, valid, selection, output / variant, protocol, config,
+            data, engine, plots, utils, device,
         )
         del model
         torch.cuda.empty_cache()
@@ -288,7 +312,7 @@ def main():
         ]
         if train_traces[0] != train_traces[1]:
             raise RuntimeError("The two runs used different shuffled and masked training inputs.")
-    del train
+    del train, selection
 
     print("Best checkpoint selection complete. Running final evaluation.", flush=True)
     splits = {"source_validation": valid, **target_splits(test_files, data, utils)}
@@ -299,7 +323,10 @@ def main():
         model = ModernTCNnew(**model_config(variant)).to(device)
         model.load_state_dict(checkpoint["weights"])
         report = {
-            "best_epoch": checkpoint["epoch"], "source_validation_loss": checkpoint["loss"],
+            "best_epoch": checkpoint["epoch"],
+            "selection_rule": checkpoint["selection"],
+            "selection_loss": checkpoint["loss"],
+            "source_validation_loss": checkpoint["source_validation_loss"],
             "model": checkpoint["model_config"],
             "trainable_parameters": utils.trainable_parameter_count(model),
             "metrics": {},

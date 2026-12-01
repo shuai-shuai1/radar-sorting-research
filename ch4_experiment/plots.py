@@ -12,16 +12,18 @@ def save_loss_figure(history, path, title):
     epochs = [row["epoch"] for row in history]
     train_ce = [row["train"]["loss"] for row in history]
     valid_ce = [row["source_validation"]["loss"] for row in history]
-    valid_acc = [row["source_validation"]["accuracy"] for row in history]
+    selection_ce = [row["testing_loader_mini"]["loss"] for row in history]
+    selection_acc = [row["testing_loader_mini"]["accuracy"] for row in history]
 
     fig, loss_axis = plt.subplots(figsize=(8, 5))
     loss_axis.plot(epochs, train_ce, ".-", color="tab:blue", label="Train CE")
     loss_axis.plot(epochs, valid_ce, ".-", color="tab:orange", label="Source validation CE")
+    loss_axis.plot(epochs, selection_ce, color="tab:green", label="Test-III selection CE")
     loss_axis.set(xlabel="Epoch", ylabel="Cross-entropy", title=title)
     loss_axis.grid(alpha=0.4)
     loss_axis.legend(loc="upper center")
     accuracy_axis = loss_axis.twinx()
-    accuracy_axis.plot(epochs, valid_acc, color="tab:red", label="Source validation ACC")
+    accuracy_axis.plot(epochs, selection_acc, color="tab:red", label="Test-III selection ACC")
     accuracy_axis.set(ylabel="Accuracy", ylim=(0, 1))
     accuracy_axis.legend(loc="lower right")
     fig.tight_layout()
