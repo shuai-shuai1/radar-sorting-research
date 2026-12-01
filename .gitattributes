@@ -1,0 +1,3 @@
+ModernTCN.py -text whitespace=cr-at-eol
+run_ch4_pair.py text eol=lf
+ch4_experiment/*.py text eol=lf

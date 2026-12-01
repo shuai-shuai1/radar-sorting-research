@@ -88,19 +88,11 @@ class ReparamLargeKernelConv(nn.Module):
 
     def PaddingTwoEdge1d(self, x, pad_length_left, pad_length_right, pad_values=0):
 
-        D_out, D_in, ks = x.shape
-        if pad_values == 0:
-            pad_left = torch.zeros(D_out, D_in, pad_length_left).cuda()
-            pad_right = torch.zeros(D_out, D_in, pad_length_right).cuda()
-        else:
-            pad_left = torch.ones(D_out, D_in, pad_length_left) * pad_values
-            pad_right = torch.ones(D_out, D_in, pad_length_right) * pad_values
-
-        x = torch.cat([pad_left, x], dim=-1)
-        x = torch.cat([x, pad_right], dim=-1)
-        return x
+        return F.pad(x, (pad_length_left, pad_length_right), value=pad_values)
 
     def get_equivalent_kernel_bias(self):
+        if hasattr(self, "lkb_reparam"):
+            return self.lkb_reparam.weight, self.lkb_reparam.bias
         eq_k, eq_b = fuse_bn(self.lkb_origin.conv, self.lkb_origin.bn)
         if hasattr(self, 'small_conv'):
             small_k, small_b = fuse_bn(
@@ -111,6 +103,8 @@ class ReparamLargeKernelConv(nn.Module):
         return eq_k, eq_b
 
     def merge_kernel(self):
+        if hasattr(self, "lkb_reparam"):
+            return
         eq_k, eq_b = self.get_equivalent_kernel_bias()
         self.lkb_reparam = nn.Conv1d(in_channels=self.lkb_origin.conv.in_channels,
                                      out_channels=self.lkb_origin.conv.out_channels,
@@ -124,13 +118,68 @@ class ReparamLargeKernelConv(nn.Module):
             self.__delattr__('small_conv')
 
 
+class MultiScaleLargeKernelConv(nn.Module):
+    """Fuse parallel depthwise convolutions within one ModernTCN block."""
+
+    def __init__(self, channels, kernels, small_kernel, small_kernel_merged):
+        super().__init__()
+        self.kernels = kernels
+        self.branches = nn.ModuleList(
+            ReparamLargeKernelConv(
+                in_channels=channels, out_channels=channels, kernel_size=kernel,
+                stride=1, groups=channels,
+                small_kernel=small_kernel if kernel == kernels[-1] else None,
+                small_kernel_merged=small_kernel_merged,
+            )
+            for kernel in kernels
+        )
+        logits = torch.full((len(kernels),), -0.5)
+        logits[-1] = 1.0
+        self.branch_logits = nn.Parameter(logits)
+
+    def forward(self, inputs):
+        if hasattr(self, "lkb_reparam"):
+            return self.lkb_reparam(inputs)
+        weights = self.branch_logits.softmax(dim=0).to(dtype=inputs.dtype)
+        return sum(branch(inputs) * weight for branch, weight in zip(self.branches, weights))
+
+    def merge_kernel(self):
+        if hasattr(self, "lkb_reparam"):
+            return
+        max_kernel = self.kernels[-1]
+        kernels, biases = [], []
+        for branch, weight in zip(self.branches, self.branch_logits.softmax(dim=0)):
+            kernel, bias = branch.get_equivalent_kernel_bias()
+            padding = (max_kernel - branch.kernel_size) // 2
+            kernels.append(F.pad(kernel, (padding, padding)) * weight.to(kernel.dtype))
+            biases.append(bias * weight.to(bias.dtype))
+        kernel, bias = sum(kernels), sum(biases)
+        channels = kernel.shape[0]
+        merged = nn.Conv1d(channels, channels, max_kernel, padding=max_kernel // 2,
+                           groups=channels, bias=True).to(kernel)
+        with torch.no_grad():
+            merged.weight.copy_(kernel)
+            merged.bias.copy_(bias)
+        self.lkb_reparam = merged
+        del self.branches
+        del self.branch_logits
+
+
 class Block(nn.Module):
-    def __init__(self, large_size, small_size, dmodel, dff, nvars, small_kernel_merged=False, drop=0.):
+    def __init__(self, large_size, small_size, dmodel, dff, nvars, small_kernel_merged=False, drop=0., multiscale_kernels=None):
 
         super(Block, self).__init__()
-        self.dw = ReparamLargeKernelConv(in_channels=nvars * dmodel, out_channels=nvars * dmodel,
-                                         kernel_size=large_size, stride=1, groups=nvars * dmodel,
-                                         small_kernel=small_size, small_kernel_merged=small_kernel_merged, nvars=nvars)
+        channels = nvars * dmodel
+        if multiscale_kernels is None:
+            self.dw = ReparamLargeKernelConv(
+                in_channels=channels, out_channels=channels, kernel_size=large_size,
+                stride=1, groups=channels, small_kernel=small_size,
+                small_kernel_merged=small_kernel_merged, nvars=nvars,
+            )
+        else:
+            self.dw = MultiScaleLargeKernelConv(
+                channels, multiscale_kernels, small_size, small_kernel_merged,
+            )
         self.norm = nn.BatchNorm1d(dmodel)
 
         # convffn1
@@ -184,14 +233,15 @@ class Block(nn.Module):
 
 class Stage(nn.Module):
     def __init__(self, ffn_ratio, num_blocks, large_size, small_size, dmodel, nvars,
-                 small_kernel_merged=False, drop=0.):
+                 small_kernel_merged=False, drop=0., multiscale_kernels=None):
 
         super(Stage, self).__init__()
         d_ffn = dmodel * ffn_ratio
         blks = []
         for _ in range(num_blocks):
             blk = Block(large_size=large_size, small_size=small_size, dmodel=dmodel,
-                        dff=d_ffn, nvars=nvars, small_kernel_merged=small_kernel_merged, drop=drop)
+                        dff=d_ffn, nvars=nvars, small_kernel_merged=small_kernel_merged,
+                        drop=drop, multiscale_kernels=multiscale_kernels)
             blks.append(blk)
 
         self.blocks = nn.ModuleList(blks)
@@ -205,11 +255,19 @@ class Stage(nn.Module):
 
 
 class ModernTCNnew(nn.Module):  # T 在预测任务当中为预测的长度，可以更换为输出的种类 num_classes
-    def __init__(self, M, num_classes, D=128, large_sizes=51, ffn_ratio=2, num_layers=24, 
-                 small_size=5, small_kernel_merged=False, backbone_dropout=0., head_dropout=0., stem=False):  # 如果能收敛就一点一点增加，在原来跑通的里面层数为
+    def __init__(self, M, num_classes, D=128, large_sizes=51, ffn_ratio=2, num_layers=24,
+                 small_size=5, small_kernel_merged=False, backbone_dropout=0., head_dropout=0.,
+                 stem=False, multiscale_kernels=None):
         # M, L, num_classes,
         super(ModernTCNnew, self).__init__()
         self.num_layers = num_layers
+        if multiscale_kernels is not None:
+            multiscale_kernels = tuple(sorted(multiscale_kernels))
+            if (len(set(multiscale_kernels)) != len(multiscale_kernels)
+                    or len(multiscale_kernels) < 2
+                    or any(kernel <= 0 or kernel % 2 == 0 for kernel in multiscale_kernels)
+                    or multiscale_kernels[-1] != large_sizes):
+                raise ValueError("Use distinct positive odd kernels ending at large_sizes")
         
         # # RevIN
         # self.revin = revin
@@ -225,7 +283,8 @@ class ModernTCNnew(nn.Module):  # T 在预测任务当中为预测的长度，�
 
         # backbone
         self.stages = Stage(ffn_ratio, num_layers, large_size=large_sizes, small_size=small_size, dmodel=D,
-                            nvars=M, small_kernel_merged=small_kernel_merged, drop=backbone_dropout)
+                            nvars=M, small_kernel_merged=small_kernel_merged, drop=backbone_dropout,
+                            multiscale_kernels=multiscale_kernels)
 
         # w/o pool
         # self.classificationhead = nn.Linear(D * M, num_classes)

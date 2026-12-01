@@ -3,3 +3,12 @@ __pycache__/
 *.png
 tmp.*
 !asserts/*
+
+# Local experiment data and outputs
+outputs/
+训练数据集/
+验证数据集/
+*.ckpt
+*.h5
+*.npy
+*.npz

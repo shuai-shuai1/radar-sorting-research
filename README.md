@@ -1,5 +1,6 @@
 ![logo of Wide-Value-Embs TCN](asserts/image.png)
 
+> 第四章单尺度／多尺度对照入口与运行说明见 [CH4_WORKSTATION.md](CH4_WORKSTATION.md)。
 
 *本归档为第二届“火眼金睛”电磁大数据非凡挑战赛（2nd EBDSC）金奖作品。*
 
