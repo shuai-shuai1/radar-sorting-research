@@ -193,7 +193,7 @@ def to_dict(df: pd.DataFrame, reshap=False, noise=1., noise_snr=np.inf, if_pri=F
     d_2["PA"] = (df["PA"])
 
     # * DOA
-    d_2["DOA"] = (df["TOA"])
+    d_2["DOA"] = (df["DOA"])
 
     # * TAG
     d_tag["TAG"] = df["TAG"].astype(np.int32)
